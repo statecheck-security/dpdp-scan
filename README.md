@@ -6,7 +6,7 @@ Rules, 2025 that it touches. A CLI and a GitHub Action, built to run in CI.
 
 **Status:** v0.1.0 (6 November 2026). Value detectors, schema classifier, Semgrep rule
 pack, SARIF/JSON/Markdown outputs, config, baseline, a GitHub Action and a Docker image.
-See [CHANGELOG.md](CHANGELOG.md); the build plan is in [`.claude/PLAN.md`](.claude/PLAN.md).
+See [CHANGELOG.md](CHANGELOG.md).
 Try it on [DVDPA](https://github.com/statecheck-security/dvdpa), a deliberately leaky demo app.
 
 > **Not legal advice.** dpdp-scan reports where personal data appears and which
@@ -19,7 +19,7 @@ Try it on [DVDPA](https://github.com/statecheck-security/dvdpa), a deliberately 
 | Part | What | Why it matters |
 |---|---|---|
 | Validated detectors | Aadhaar (Verhoeff checksum, first digit 2–9), PAN (holder-type character), GSTIN (mod-36 check character, state code, embedded PAN), IFSC, UPI VPA (known PSP handles), Indian mobile numbers, voter EPIC, passport, driving licence, email | Checksums are what keep false positives down. A 12-digit order id is not an Aadhaar. |
-| Schema classifier | SQL DDL and migrations, Prisma, OpenAPI / JSON Schema; a field-name lexicon that knows `aadhar_no`, `pan_no`, `mob_no`, `dob`, `father_name` | Most personal data in a repo is declared, not written out. The inventory starts here. |
+| Schema classifier | SQL DDL and migrations, Prisma, OpenAPI / JSON Schema, Python models (Django, SQLAlchemy, Pydantic, dataclasses), JS/TS models (TypeORM, Mongoose, Zod, interfaces and types in model, DTO and types files) and Sanity schemas; a field-name lexicon that knows `aadhar_no`, `pan_no`, `mob_no`, `dob`, `father_name` | Most personal data in a repo is declared, not written out. The inventory starts here. |
 | Semgrep rule pack | Personal data written to logs; personal data sent to analytics SDKs; age or DOB collected with no age gate nearby (a Section 9 signal) | The rules are plain YAML you can read, test and extend. |
 | Outputs | SARIF 2.1.0 for GitHub code scanning, a JSON data inventory, a Markdown summary | SARIF puts findings in the Security tab; the inventory seeds a data map or RoPA. |
 | CI ergonomics | `.dpdp-scan.yml`, a baseline file to accept existing findings, `--fail-on`, documented exit codes, a pre-commit hook | The gitleaks shape: drop it in, it only fails on what is new. |
