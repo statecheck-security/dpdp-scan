@@ -7,6 +7,16 @@ All notable changes to dpdp-scan. Dates are UTC. The format follows
 
 ### Added
 
+- Model parsers feeding the schema classifier, each with its own detector id:
+  - `schema_python`: read with `ast`. Covers Django and other `*Field(...)` assignments,
+    SQLAlchemy `Column` / `mapped_column` / `Mapped[...]` and Core `Table(...)`,
+    Pydantic and SQLModel models, dataclasses, attrs, TypedDict and NamedTuple.
+  - `schema_ts`: read with a small tokenizer, not a TypeScript compiler. Covers TypeORM
+    and other decorated classes (`@Column`, `@Prop`, `@ApiProperty`, `@Is*`), Mongoose
+    `new Schema({...})` and Zod `z.object({...})` with nested objects. Interfaces and
+    `type X = {...}` are read only in files named like models, DTOs, entities, schemas
+    or types, where they declare data rather than component props.
+  - `schema_sanity`: `defineType` / `defineField` fields, nested objects included.
 - A pre-commit hook (`.pre-commit-hooks.yaml`, id `dpdp-scan`) that scans the files being
   committed and blocks the commit on a finding at MEDIUM or above.
 - `--files PATH...` scans only the named files; `--staged` scans only the files staged
