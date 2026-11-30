@@ -19,6 +19,5 @@ dpdp-scan-report.*
 .DS_Store
 Thumbs.db
 
-# Local Claude settings (the plan in .claude/PLAN.md is tracked)
-.claude/settings.local.json
-.claude/worktrees/
+# Local Claude folder (plans, settings, worktrees); kept out of the public repo
+.claude/

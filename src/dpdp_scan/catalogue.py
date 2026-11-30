@@ -8,7 +8,8 @@ scattered across detectors.
 Three families of id:
 
 - ``in_*`` and ``email``: value detectors (``dpdp_scan.detectors``)
-- ``schema_sql``, ``schema_prisma``, ``schema_openapi``: declared fields
+- ``schema_sql``, ``schema_prisma``, ``schema_openapi``, ``schema_python``,
+  ``schema_ts``, ``schema_sanity``: declared fields
 - ``rule:<id>``: Semgrep rules, whose text is read from ``rules/dpdpa.yml``
 """
 
@@ -74,6 +75,9 @@ _SCHEMA_WHAT = {
     "schema_sql": "SQL table definition",
     "schema_prisma": "Prisma model",
     "schema_openapi": "OpenAPI or JSON Schema document",
+    "schema_python": "Python model (Django, SQLAlchemy, Pydantic, dataclass)",
+    "schema_ts": "JavaScript or TypeScript model (TypeORM, Mongoose, Zod, interface)",
+    "schema_sanity": "Sanity schema",
 }
 _SCHEMA_PROVISIONS = (
     Provision("S.4", "processing only for a lawful purpose"),
