@@ -134,6 +134,7 @@ Put a `.dpdp-scan.yml` in the repository root (or pass `--config FILE`):
 
 ```yaml
 version: 1
+presets: [test-data]                         # opt-in: skip test suites and fixtures
 ignore:
   paths: ["fixtures/", "docs/**/*.md"]      # prefixes or globs, repo-relative
 detectors:
@@ -147,6 +148,26 @@ baseline: .dpdp-scan-baseline.json
 
 Values are allowlisted by hash so the config never holds the value itself. Unknown keys are
 errors: a typo must not silently switch a check off.
+
+**Presets.** `presets: [test-data]` skips the places where synthetic identifiers live on
+purpose. It is off unless you list it, and it adds to `ignore.paths` rather than replacing it.
+
+| Preset | Skips |
+|---|---|
+| `test-data` | Directories named `fixtures`, `__fixtures__`, `test`, `tests`, `__tests__`, `testdata`, `test_data`, `test-data`, `spec` or `__mocks__`, at any depth. Files named `test_*.py`, `*_test.py`, `conftest.py`, `*_test.go`, `*.test.*` or `*.spec.*`. |
+
+Directory names match a whole path component, so `tests/` and `pkg/tests/` are skipped but
+`contests/` and `testimonials/` are not. The preset applies to `--files` and `--staged` too.
+The trade-off: a real Aadhaar number pasted into a test fixture is no longer reported, so
+leave the preset off if you want the scan to police test data as well.
+
+**Your own domains.** `allow.domains` drops email and UPI findings whose domain (or a
+subdomain of it) is one you list. Use it for your organisation's own role mailboxes, such
+as `privacy@`, `legal@` and `contact@` in site copy and page templates. They are contact
+points you publish, not personal data you hold. On our own website repository (6 November
+2026), the scan reported 89 findings, 88 of them email findings for our own mailboxes. With
+`allow.domains: [statechecksecurity.com]` it reported 3. List only domains you control: an
+end user's address at a listed domain is dropped as well.
 
 **Baseline.** `dpdp-scan --write-baseline .dpdp-scan-baseline.json` records a fingerprint
 for every current finding (detector, path, line and masked evidence; no values). With
