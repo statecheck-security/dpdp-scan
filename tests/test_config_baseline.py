@@ -135,6 +135,73 @@ def test_allow_value_by_hash(repo: Path) -> None:
     assert "in_aadhaar" not in run(repo, cfg).inventory.by_detector
 
 
+# ---- presets ---------------------------------------------------------------
+
+
+def test_parse_presets() -> None:
+    cfg = parse_config({"presets": ["test-data", "test-data"]})
+    assert cfg.presets == ("test-data",)
+    assert {"fixtures", "tests", "__tests__", "testdata"} <= cfg.skip_dirs
+    assert "*.test.*" in cfg.skip_file_globs
+    assert parse_config({}).presets == () and Config().skip_dirs == frozenset()
+    with pytest.raises(ConfigError, match="unknown preset 'tests-data'.*valid: test-data"):
+        parse_config({"presets": ["tests-data"]})
+    with pytest.raises(ConfigError, match="list of strings"):
+        parse_config({"presets": "test-data"})
+
+
+TEST_DATA_SKIPPED = (
+    "fixtures/seed.py",
+    "pkg/fixtures/users.json",
+    "tests/test_app.py",
+    "test/data.py",
+    "src/__tests__/user.ts",
+    "testdata/customers.csv",
+    "spec/user_spec.rb",
+    "app/user.test.ts",
+    "app/user.spec.js",
+    "app/test_models.py",
+    "app/models_test.py",
+    "app/conftest.py",
+    "app/handler_test.go",
+)
+TEST_DATA_KEPT = (
+    "src/app.py",
+    "contests/entry.py",  # a directory named like "test" but not a test directory
+    "testimonials/quotes.py",
+    "app/latest.py",
+    "app/testing_utils.py",
+    "app/contest.ts",
+)
+
+
+def test_test_data_preset_skips_tests_and_fixtures_only(tmp_path: Path) -> None:
+    for rel in (*TEST_DATA_SKIPPED, *TEST_DATA_KEPT):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(f"A = '{AADHAAR}'\n", encoding="utf-8")
+    everything = set(run(tmp_path).inventory.by_path)
+    assert everything == {*TEST_DATA_SKIPPED, *TEST_DATA_KEPT}
+    kept = set(run(tmp_path, parse_config({"presets": ["test-data"]})).inventory.by_path)
+    assert kept == set(TEST_DATA_KEPT)
+
+
+def test_preset_applies_to_explicit_files(repo: Path) -> None:
+    # --files / --staged (the pre-commit hook) honour presets like a full scan.
+    opts = WalkOptions(use_git=False, files=("fixtures/seed.py", "src/app.py"))
+    cfg = parse_config({"presets": ["test-data"]})
+    result = scan_path(repo, walk_options=opts, rules=False, config=cfg)
+    assert set(result.inventory.by_path) == {"src/app.py"}
+
+
+def test_preset_from_config_file_via_cli(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (repo / ".dpdp-scan.yml").write_text("presets: [test-data]\n", encoding="utf-8")
+    assert main([str(repo), "--no-git", "--no-rules", "--format", "json"]) == 0
+    out = capsys.readouterr().out
+    doc = json.loads(out)
+    assert {v["path"] for v in doc["values"]} == {"src/app.py"}
+    assert "fixtures/seed.py" not in out and AADHAAR not in out
+
+
 # ---- baseline --------------------------------------------------------------
 
 

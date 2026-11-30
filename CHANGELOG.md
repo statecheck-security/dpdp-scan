@@ -23,6 +23,12 @@ All notable changes to dpdp-scan. Dates are UTC. The format follows
   for commit. The usual skips, `ignore.paths` and the baseline still apply.
   `--write-baseline` is refused in both modes, since a partial baseline would drop every
   finding outside it.
+- `presets:` in `.dpdp-scan.yml`, with one opt-in preset, `test-data`. It skips test and
+  fixture directories (`fixtures`, `tests`, `__tests__`, `testdata`, `spec` and similar, at
+  any depth, matched as whole path components) and test files (`test_*.py`, `*_test.py`,
+  `conftest.py`, `*_test.go`, `*.test.*`, `*.spec.*`). An unknown preset name is a config
+  error. The README documents it, and documents `allow.domains` for an organisation's own
+  mailboxes.
 - Hinglish field names in the lexicon: `naam` (in a person table or model), `pura_naam`,
   `pita_ka_naam` and the other parent and spouse names, `pata`, `janm_tithi` /
   `janam_tithi`, `janam_din`, `umar`, `ling`, `dharm`, `jaati`, `vetan`, and person
