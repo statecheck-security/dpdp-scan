@@ -1,5 +1,6 @@
 from dpdp_scan.bench import Corpus, markdown, run
 from dpdp_scan.bench.__main__ import main
+from dpdp_scan.bench.schema import SchemaCorpus, run_schema, schema_markdown
 from dpdp_scan.detectors.checksums import gstin_checksum_valid, verhoeff_valid
 
 # Floors the benchmark must keep. Raise them when the detectors improve; never
@@ -66,6 +67,52 @@ def test_benchmark_floors() -> None:
             } or label.startswith(
                 ("aadhaar_", "pan_", "gstin_", "ifsc_", "upi_", "mobile_", "email_")
             ), (det, label)
+
+
+MIN_SCHEMA_RECALL = {
+    "schema_python": 0.95,
+    "schema_ts": 0.95,
+    "schema_sanity": 0.95,
+    "hinglish": 0.95,
+}
+MIN_SCHEMA_PRECISION = {
+    "schema_python": 0.97,
+    "schema_ts": 0.85,  # the two DS2-1 false positives (wallet address, SIWE signature)
+    "schema_sanity": 0.97,
+    "hinglish": 0.97,
+}
+
+
+def test_schema_corpus_is_deterministic_and_value_free() -> None:
+    a = SchemaCorpus(3, 20).build()
+    assert [s.text for s in a] == [s.text for s in SchemaCorpus(3, 20).build()]
+    assert len(a) == 3 * 2 * 20
+    assert {s.detector for s in a} == {"schema_python", "schema_ts", "schema_sanity"}
+    for s in a:
+        assert s.field in s.text
+
+
+def test_schema_known_false_positives_are_in_the_corpus() -> None:
+    labels = {s.label for s in SchemaCorpus(n=200).build() if not s.positive}
+    assert {"wallet_address_as_address", "siwe_signature", "naam_not_a_person"} <= labels
+
+
+def test_schema_benchmark_floors() -> None:
+    scores = run_schema(n=100)
+    assert list(scores) == ["schema_python", "schema_ts", "schema_sanity", "hinglish"]
+    for det, floor in MIN_SCHEMA_RECALL.items():
+        assert scores[det].recall >= floor, (det, scores[det].recall, dict(scores[det].missed))
+    for det, floor in MIN_SCHEMA_PRECISION.items():
+        assert scores[det].precision >= floor, (
+            det,
+            scores[det].precision,
+            dict(scores[det].false_hits),
+        )
+    # Only the two documented false positives may fire on a negative.
+    for det, sc in scores.items():
+        assert set(sc.false_hits) <= {"wallet_address_as_address", "siwe_signature"}, det
+    md = schema_markdown(scores)
+    assert "| Hinglish names (all parsers) |" in md and "| `schema_sanity` |" in md
 
 
 def test_markdown_and_cli(capsys) -> None:
