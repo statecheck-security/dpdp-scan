@@ -4,8 +4,9 @@ Finds Indian personal data in code, schemas, fixtures and logs, and points each 
 at the obligation under India's Digital Personal Data Protection Act, 2023 and the DPDP
 Rules, 2025 that it touches. A CLI and a GitHub Action, built to run in CI.
 
-**Status:** v0.1.0 (6 November 2026). Value detectors, schema classifier, Semgrep rule
-pack, SARIF/JSON/Markdown outputs, config, baseline, a GitHub Action and a Docker image.
+**Status:** v0.2.0 (30 November 2026). Value detectors, schema classifier with Python,
+TypeScript and Sanity model parsers, Semgrep rule pack, SARIF/JSON/Markdown outputs, config,
+baseline, a GitHub Action, a pre-commit hook and a Docker image.
 See [CHANGELOG.md](CHANGELOG.md).
 Try it on [DVDPA](https://github.com/statecheck-security/dvdpa), a deliberately leaky demo app.
 
@@ -28,8 +29,8 @@ Try it on [DVDPA](https://github.com/statecheck-security/dvdpa), a deliberately 
 values (at most the last four characters). The scanner must never move an Aadhaar number
 from a repository into a CI log. A test fails the build if any raw value reaches an output.
 
-**Not in v0.1:** cross-service data-flow mapping, free-text NER (an optional Presidio
-plug-in later), databases or live systems (it scans repositories only), any compliance
+**Not in v0.2:** cross-service data-flow mapping, free-text NER (an optional Presidio
+plug-in, planned for v0.3), databases or live systems (it scans repositories only), any compliance
 score or verdict.
 
 ## Precision and recall
@@ -123,7 +124,7 @@ permissions:
   security-events: write
 steps:
   - uses: actions/checkout@v5
-  - uses: statecheck-security/dpdp-scan@v0.1.1
+  - uses: statecheck-security/dpdp-scan@v0.2.0
     with:
       fail-on: high            # none | low | medium | high
       # baseline: .dpdp-scan-baseline.json
@@ -133,7 +134,7 @@ steps:
 `docker run --rm -v "$PWD:/repo:ro" dpdp-scan /repo --format sarif > results.sarif`.
 
 **pre-commit.** Blocks a commit that adds personal data, reading only the files being
-committed. Add this to `.pre-commit-config.yaml` (the hook ships from v0.2.0):
+committed. Add this to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:

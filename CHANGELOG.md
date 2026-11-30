@@ -3,7 +3,12 @@
 All notable changes to dpdp-scan. Dates are UTC. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - 2026-11-30
+
+Model parsers. The schema classifier now reads Python, TypeScript and Sanity models, not
+only SQL, Prisma and OpenAPI, so a TypeScript-first codebase gets a real data map. Also a
+pre-commit hook, an opt-in `test-data` preset, Hinglish field names, and Semgrep Registry
+metadata on the rule pack. Free-text NER moved to v0.3.
 
 ### Added
 
@@ -86,5 +91,6 @@ First usable release.
 Cross-service data-flow mapping, free-text NER, database or live-system scanning,
 ORM and TypeScript model parsing, and any compliance score or verdict.
 
+[0.2.0]: https://github.com/statecheck-security/dpdp-scan/releases/tag/v0.2.0
 [0.1.1]: https://github.com/statecheck-security/dpdp-scan/releases/tag/v0.1.1
 [0.1.0]: https://github.com/statecheck-security/dpdp-scan/releases/tag/v0.1.0
