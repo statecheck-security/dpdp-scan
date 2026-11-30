@@ -29,6 +29,15 @@ All notable changes to dpdp-scan. Dates are UTC. The format follows
   `conftest.py`, `*_test.go`, `*.test.*`, `*.spec.*`). An unknown preset name is a config
   error. The README documents it, and documents `allow.domains` for an organisation's own
   mailboxes.
+- Hinglish field names in the lexicon: `naam` (in a person table or model), `pura_naam`,
+  `pita_ka_naam` and the other parent and spouse names, `pata`, `janm_tithi` /
+  `janam_tithi`, `janam_din`, `umar`, `ling`, `dharm`, `jaati`, `vetan`, and person
+  containers such as `grahak` and `sadasya`. A bare `tithi` (a calendar date) is not
+  classified.
+- The benchmark scores the schema classifier per parser (`schema_python`, `schema_ts`,
+  `schema_sanity`) and for Hinglish names, on generated model files. Two false positives
+  found on a real codebase stay in it and are reported: a wallet `address` and a
+  Sign-In with Ethereum `signature`.
 
 ### Changed
 

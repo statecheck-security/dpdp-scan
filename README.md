@@ -38,16 +38,16 @@ Measured on a synthetic, labelled corpus that the benchmark generates (no real i
 is stored anywhere). Numbers are k/N with the misses named, so they can be checked and so
 nobody has to write "detects all Aadhaar numbers".
 
-**Precision and recall on the synthetic benchmark (2026-11-06, commit 82ab268).** `python -m dpdp_scan.bench`, seed 20261106, 200 per class.
+**Precision and recall on the synthetic benchmark (2026-11-30, commit ddeaa44).** `python -m dpdp_scan.bench`, seed 20261106, 200 per class.
 
 | Detector | Recall (found / positives) | Precision (true / fired) | Misses | False hits |
 |---|---:|---:|---|---|
 | `email` | 200/200 (100%) | 200/200 (100%) | none | none |
-| `in_aadhaar` | 200/200 (100%) | 200/236 (85%) | none | order_id_prefixed 21, random_12_digits 15 |
+| `in_aadhaar` | 200/200 (100%) | 200/240 (83%) | none | order_id_prefixed 22, random_12_digits 18 |
 | `in_driving_licence` | 200/200 (100%) | 200/200 (100%) | none | none |
 | `in_gstin` | 200/200 (100%) | 200/200 (100%) | none | none |
 | `in_ifsc` | 200/200 (100%) | 200/200 (100%) | none | none |
-| `in_mobile` | 200/200 (100%) | 200/299 (67%) | none | random_10_digits 99 |
+| `in_mobile` | 200/200 (100%) | 200/303 (66%) | none | random_10_digits 103 |
 | `in_pan` | 200/200 (100%) | 200/200 (100%) | none | none |
 | `in_passport` | 200/200 (100%) | 200/200 (100%) | none | none |
 | `in_upi` | 200/200 (100%) | 200/200 (100%) | none | none |
@@ -58,9 +58,32 @@ negative as a false hit, including the ones the detector itself marks LOW. Two f
 structural: about one random 12-digit number in ten passes the Verhoeff checksum, and four
 random 10-digit numbers in nine start with 6 to 9 and so look like a mobile number. Both are
 reported at reduced confidence (MEDIUM with an order-id context, LOW for a bare ten digits),
-and field names are what lift real values above them. The corpus does not yet contain
-real-world text with Indian names, addresses or Hinglish, so these numbers are an upper
-bound on synthetic data, not a claim about your repository.
+and field names are what lift real values above them. The corpus does not contain
+real-world free text with Indian names or addresses, so these numbers are an upper bound
+on synthetic data, not a claim about your repository.
+
+The second table scores the schema classifier on generated model files: one field of
+interest per file, declared in each syntax form the parser reads (Django, SQLAlchemy,
+Pydantic, dataclasses, TypedDict; TypeORM, NestJS DTOs, Mongoose, Zod, interfaces;
+Sanity `defineField` and plain field objects). Hinglish field names (`naam`, `pita_ka_naam`,
+`pata`, `janm_tithi`, `umar` and others) are scored across all three parsers. Same commit.
+
+**Schema classifier on model declarations.** Seed 20261130, 200 positive and 200 negative field declarations per parser.
+
+| Detector | Recall (found / positives) | Precision (true / fired) | Misses | False hits |
+|---|---:|---:|---|---|
+| `schema_python` | 200/200 (100%) | 200/200 (100%) | none | none |
+| `schema_ts` | 200/200 (100%) | 200/217 (92%) | none | siwe_signature 8, wallet_address_as_address 9 |
+| `schema_sanity` | 200/200 (100%) | 200/200 (100%) | none | none |
+| Hinglish names (all parsers) | 212/212 (100%) | 212/212 (100%) | none | none |
+
+The two false hits are real ones, found on one of our own TypeScript codebases: a field
+called `address` on a DTO that holds a crypto wallet address, and a field called `signature`
+that holds a Sign-In with Ethereum signature, not a handwritten one. The lexicon cannot tell
+these apart from a postal address or a scanned signature by name alone, so they stay in the
+corpus and in this table. The name pools and the lexicon were written by the same people, so
+100% here means the lexicon knows the names we thought of; a name nobody listed is a miss
+the table cannot show.
 
 ## How it compares
 

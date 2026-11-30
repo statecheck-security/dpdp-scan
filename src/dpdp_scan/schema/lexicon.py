@@ -6,6 +6,8 @@ words, the Indian abbreviations and the common misspellings (``aadhar``,
 ``adhaar``, ``mobno``, ``pincode``, ``fathername``). Specific phrases are tried
 before generic ones so ``ip_address`` is an online identifier and
 ``contract_address`` is nothing, while plain ``address`` is a postal address.
+It also knows common Hinglish field names (``naam``, ``pita_ka_naam``,
+``pata``, ``janm_tithi``, ``umar``), as written in romanised Hindi.
 
 Confidence here means "how sure we are the field holds personal data", not
 whether a value was seen. Categories are inventory labels, not legal tiers.
@@ -139,6 +141,19 @@ PHRASES: tuple[Rule, ...] = (
     (("user", "agent"), _c(_O, LOW, "user agent")),
     (("device", "id"), _c(_O, MED, "device identifier")),
     (("session", "id"), None),
+    # Hinglish (romanised Hindi): "pita ka naam" is father's name, "janm tithi"
+    # date of birth. "tithi" alone is a calendar date, not a person's.
+    (("pita", "ka", "naam"), _c(_I, HIGH, "parent's name")),
+    (("pita", "naam"), _c(_I, HIGH, "parent's name")),
+    (("mata", "ka", "naam"), _c(_I, HIGH, "parent's name")),
+    (("mata", "naam"), _c(_I, HIGH, "parent's name")),
+    (("pati", "ka", "naam"), _c(_I, HIGH, "spouse's name")),
+    (("patni", "ka", "naam"), _c(_I, HIGH, "spouse's name")),
+    (("pura", "naam"), _c(_I, MED, "name")),
+    (("janm", "tithi"), _c(_A, HIGH, "date of birth")),
+    (("janam", "tithi"), _c(_A, HIGH, "date of birth")),
+    (("janm", "din"), _c(_A, HIGH, "date of birth")),
+    (("janam", "din"), _c(_A, HIGH, "date of birth")),
     (("is", "minor"), _c(_A, MED, "age flag")),
     (("parent", "consent"), _c(_A, MED, "parental consent")),
     (("parental", "consent"), _c(_A, MED, "parental consent")),
@@ -231,6 +246,21 @@ WORDS: dict[str, Classification | None] = {
     "ethnicity": _c(_O, HIGH, "ethnicity"),
     "imei": _c(_O, HIGH, "device identifier"),
     "ip": _c(_O, LOW, "IP address"),
+    # Hinglish
+    "naam": _c(_I, LOW, "name"),
+    "pata": _c(_C, MED, "postal address"),
+    "janmtithi": _c(_A, HIGH, "date of birth"),
+    "janamtithi": _c(_A, HIGH, "date of birth"),
+    "janamdin": _c(_A, HIGH, "date of birth"),
+    "umar": _c(_A, MED, "age"),
+    "umr": _c(_A, MED, "age"),
+    "aayu": _c(_A, MED, "age"),
+    "ling": _c(_O, MED, "gender"),
+    "dharm": _c(_O, HIGH, "religion"),
+    "dharma": _c(_O, HIGH, "religion"),
+    "jaati": _c(_O, HIGH, "caste"),
+    "jati": _c(_O, HIGH, "caste"),
+    "vetan": _c(_F, MED, "salary"),
 }
 
 #: Substrings of the fused lower-case name, for misspellings glued to other
@@ -316,11 +346,19 @@ PERSON_CONTAINERS: frozenset[str] = frozenset(
         "tenant",
         "tenants",
         "kyc",
+        # Hinglish
+        "grahak",
+        "upbhokta",
+        "sadasya",
+        "vyakti",
+        "karmachari",
+        "chhatra",
+        "mareez",
     }
 )
 
 #: Words that are personal data only inside a person container.
-_NEEDS_PERSON_CONTAINER = frozenset({"name"})
+_NEEDS_PERSON_CONTAINER = frozenset({"name", "naam"})
 
 
 def _is_person_container(container: str) -> bool:

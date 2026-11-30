@@ -122,6 +122,43 @@ def test_bare_name_outside_person_containers_is_nothing(container: str) -> None:
     assert classify_name("eventName", container) is None
 
 
+@pytest.mark.parametrize(
+    ("name", "category", "step"),
+    [
+        ("pita_ka_naam", Category.IDENTITY, Step.HIGH),
+        ("mataKaNaam", Category.IDENTITY, Step.HIGH),
+        ("patni_ka_naam", Category.IDENTITY, Step.HIGH),
+        ("pura_naam", Category.IDENTITY, Step.MEDIUM),
+        ("pata", Category.CONTACT, Step.MEDIUM),
+        ("ghar_ka_pata", Category.CONTACT, Step.MEDIUM),
+        ("janm_tithi", Category.AGE_DOB, Step.HIGH),
+        ("janamTithi", Category.AGE_DOB, Step.HIGH),
+        ("janmtithi", Category.AGE_DOB, Step.HIGH),
+        ("janam_din", Category.AGE_DOB, Step.HIGH),
+        ("umar", Category.AGE_DOB, Step.MEDIUM),
+        ("ling", Category.OTHER, Step.MEDIUM),
+        ("jaati", Category.OTHER, Step.HIGH),
+        ("dharm", Category.OTHER, Step.HIGH),
+        ("vetan", Category.FINANCIAL, Step.MEDIUM),
+    ],
+)
+def test_classify_hinglish(name: str, category: Category, step: Step) -> None:
+    cls = classify_name(name)
+    assert cls is not None, name
+    assert (cls.category, cls.step) == (category, step)
+
+
+@pytest.mark.parametrize("name", ["tithi", "sthiti", "keemat", "matra", "billing", "pataka"])
+def test_hinglish_negatives(name: str) -> None:
+    assert classify_name(name) is None, name
+
+
+def test_bare_naam_needs_a_person_container() -> None:
+    assert classify_name("naam", "Grahak") is not None
+    assert classify_name("naam", "customers") is not None
+    assert classify_name("naam", "Utpad") is None and classify_name("naam") is None
+
+
 def test_age_dob_adds_section_9() -> None:
     refs = [p.ref for p in provisions_for(Category.AGE_DOB)]
     assert refs[0] == "S.9" and "S.8(5)" in refs
