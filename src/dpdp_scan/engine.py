@@ -46,6 +46,12 @@ def scan_path(
     opts = walk_options or WalkOptions()
     if config.ignore_paths:
         opts = replace(opts, ignore_prefixes=(*opts.ignore_prefixes, *config.ignore_paths))
+    if config.presets:
+        opts = replace(
+            opts,
+            skip_dirs=opts.skip_dirs | config.skip_dirs,
+            skip_file_globs=(*opts.skip_file_globs, *config.skip_file_globs),
+        )
     schemas = schemas and "schema" not in config.disabled
     rules = rules and "rules" not in config.disabled
 

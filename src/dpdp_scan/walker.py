@@ -98,6 +98,9 @@ class WalkOptions:
     use_git: bool = True
     skip_dirs: frozenset[str] = field(default=SKIP_DIRS)
     skip_files: frozenset[str] = field(default=SKIP_FILES)
+    #: File-name globs to skip (``*.test.*``), matched against the name only.
+    #: Config presets add these; none by default.
+    skip_file_globs: tuple[str, ...] = ()
     #: Scan exactly these root-relative POSIX paths instead of listing the tree.
     #: Paths that are missing or not regular files are dropped silently.
     files: tuple[str, ...] | None = None
@@ -173,6 +176,8 @@ def _is_skipped_path(relpath: str, opts: WalkOptions) -> bool:
         return True
     name = parts[-1]
     if name in opts.skip_files or name.endswith(SKIP_SUFFIXES):
+        return True
+    if any(fnmatch.fnmatchcase(name, g) for g in opts.skip_file_globs):
         return True
     for p in opts.ignore_prefixes:
         if any(ch in p for ch in "*?["):

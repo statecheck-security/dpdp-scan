@@ -3,6 +3,8 @@
 .. code-block:: yaml
 
     version: 1
+    presets:                     # opt-in bundles of skips; see PRESETS
+      - test-data
     ignore:
       paths:                     # repo-relative prefixes or globs
         - fixtures/
@@ -20,7 +22,8 @@
     baseline: .dpdp-scan-baseline.json
 
 Values are allowlisted by hash so the config never holds the value itself.
-Unknown keys are errors: a typo must not silently switch a check off.
+Unknown keys are errors: a typo must not silently switch a check off, and an
+unknown preset name is an error for the same reason.
 """
 
 from __future__ import annotations
@@ -44,6 +47,47 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _FAIL_ON_VALUES = ("none", "low", "medium", "high")
 
 
+@dataclass(frozen=True, slots=True)
+class Preset:
+    """A named bundle of skips. Directory names match a whole path component at
+    any depth (``tests`` skips ``tests/`` and ``pkg/tests/``, never ``contests/``);
+    file globs match the file name only."""
+
+    dirs: frozenset[str] = frozenset()
+    file_globs: tuple[str, ...] = ()
+
+
+#: Opt-in presets for ``presets:`` in the config. None is on by default.
+PRESETS: dict[str, Preset] = {
+    # Test suites and fixtures hold synthetic identifiers on purpose. Skipping them
+    # trades recall on test data for a report about the application's own code.
+    "test-data": Preset(
+        dirs=frozenset(
+            {
+                "fixtures",
+                "__fixtures__",
+                "test",
+                "tests",
+                "__tests__",
+                "testdata",
+                "test_data",
+                "test-data",
+                "spec",
+                "__mocks__",
+            }
+        ),
+        file_globs=(
+            "test_*.py",
+            "*_test.py",
+            "conftest.py",
+            "*_test.go",
+            "*.test.*",
+            "*.spec.*",
+        ),
+    ),
+}
+
+
 def _step_for(name: str) -> Step | None:
     # Imported here, not at module level: dpdp_scan.detectors imports this module.
     from dpdp_scan.detectors.base import Step
@@ -58,6 +102,8 @@ class ConfigError(ValueError):
 @dataclass(frozen=True, slots=True)
 class Config:
     ignore_paths: tuple[str, ...] = ()
+    #: Names from PRESETS, in config order.
+    presets: tuple[str, ...] = ()
     disabled: frozenset[str] = frozenset()
     allow: AllowList = field(default_factory=AllowList)
     #: None means "never fail"; the CLI flag overrides this.
@@ -71,6 +117,16 @@ class Config:
         if detector_id.startswith("schema_") and "schema" in self.disabled:
             return False
         return not (detector_id.startswith("rule:") and "rules" in self.disabled)
+
+    @property
+    def skip_dirs(self) -> frozenset[str]:
+        """Directory names the enabled presets skip."""
+        return frozenset().union(*(PRESETS[p].dirs for p in self.presets))
+
+    @property
+    def skip_file_globs(self) -> tuple[str, ...]:
+        """File-name globs the enabled presets skip."""
+        return tuple(g for p in self.presets for g in PRESETS[p].file_globs)
 
 
 def _expect(cond: bool, msg: str) -> None:
@@ -90,9 +146,24 @@ def parse_config(data: Any, source: str = "") -> Config:
     if data is None:
         return Config(source=source)
     _expect(isinstance(data, dict), "config must be a mapping")
-    unknown = set(data) - {"version", "ignore", "detectors", "allow", "fail_on", "baseline"}
+    unknown = set(data) - {
+        "version",
+        "presets",
+        "ignore",
+        "detectors",
+        "allow",
+        "fail_on",
+        "baseline",
+    }
     _expect(not unknown, f"unknown config keys: {', '.join(sorted(unknown))}")
     _expect(data.get("version", 1) == 1, "only config version 1 is supported")
+
+    presets = tuple(dict.fromkeys(_str_list(data.get("presets") or [], "presets")))
+    for name in presets:
+        _expect(
+            name in PRESETS,
+            f"unknown preset '{name}' (valid: {', '.join(sorted(PRESETS))})",
+        )
 
     ignore = data.get("ignore") or {}
     _expect(isinstance(ignore, dict), "ignore must be a mapping")
@@ -135,6 +206,7 @@ def parse_config(data: Any, source: str = "") -> Config:
 
     return Config(
         ignore_paths=ignore_paths,
+        presets=presets,
         disabled=disabled,
         allow=AllowList(domains=domains, value_hashes=frozenset(h.lower() for h in hashes)),
         fail_on=_step_for(fail_on_raw),
